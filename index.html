@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pirate Attacks Dashboard</title>
+
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <div class="background-glow"></div>
+
+    <header class="header">
+
+        <div class="title-section">
+            <h1>Global Maritime Pirate Attacks</h1>
+        </div>
+
+        <div class="controls">
+
+            <div class="control-group">
+                <label>Attack Type</label>
+
+                <select id="attackTypeFilter">
+                    <option value="all">All Attack Types</option>
+                </select>
+            </div>
+
+            <div class="control-group slider-group">
+                <label>Year</label>
+
+                <div class="slider-wrapper">
+                    <input type="range"
+                           id="yearSlider"
+                           min="1993"
+                           max="2020"
+                           value="2020">
+
+                    <span id="yearValue">2020</span>
+                </div>
+            </div>
+
+        </div>
+
+    </header>
+
+    <main class="dashboard">
+
+        <section class="map-container card">
+            <div class="card-title">
+                <h2>Global Attack Map</h2>
+            </div>
+
+            <svg id="map"></svg>
+        </section>
+
+        <aside class="side-panel">
+
+            <section class="card">
+                <div class="card-title">
+                    <h2>Attack Types</h2>
+                </div>
+
+                <svg id="donutChart"></svg>
+            </section>
+
+            <section class="card">
+                <div class="card-title">
+                    <h2>Top Dangerous Countries</h2>
+                </div>
+
+                <svg id="barChart"></svg>
+            </section>
+
+        </aside>
+
+    </main>
+
+    <section class="bottom-section">
+
+        <div class="card bottom-card">
+            <div class="card-title">
+                <h2>Attacks Over Time</h2>
+            </div>
+
+            <svg id="timeline"></svg>
+        </div>
+
+        <div class="card bottom-card">
+            <div class="card-title">
+                <h2>Seasonality Heatmap</h2>
+            </div>
+
+            <svg id="heatmap"></svg>
+        </div>
+
+    </section>
+
+    <div id="tooltip"></div>
+
+    <script type="module" src="js/main.js"></script>
+
+</body>
+</html>
