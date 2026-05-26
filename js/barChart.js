@@ -22,25 +22,25 @@ export function drawBarChart(data) {
             `translate(${margin.left}, ${margin.top})`
         );
 
+    // DATA
 
     const grouped = d3.rollups(
         data,
         v => v.length,
         d => d.nearest_country
     )
-    .map(d => ({
-        country: d[0],
-        count: d[1]
-    }))
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 10);
+        .map(d => ({
+            country: d[0],
+            count: d[1]
+        }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 10);
 
     // SCALES
 
     const x = d3.scaleLinear()
         .domain([0, d3.max(grouped, d => d.count)])
         .nice()
-        // scaled down width so labels don't get cut
         .range([0, width - 50]);
 
     const y = d3.scaleBand()
@@ -48,16 +48,19 @@ export function drawBarChart(data) {
         .range([0, height])
         .padding(0.25);
 
+    // GRID
 
     chart.append('g')
         .attr('class', 'grid')
         .call(
             d3.axisBottom(x)
+                .ticks(5)
                 .tickSize(height)
                 .tickFormat('')
         )
-        .style('opacity', 0.08);
+        .style('opacity', 0.05);
 
+    // AXES
 
     const yAxis = chart.append('g')
         .call(d3.axisLeft(y));
@@ -65,59 +68,47 @@ export function drawBarChart(data) {
     const xAxis = chart.append('g')
         .attr('transform', `translate(0, ${height})`)
         .call(
-            d3.axisBottom(x)
-                .ticks(5)
+            d3.axisBottom(x).ticks(5)
         );
-
 
     yAxis.selectAll('text')
         .style('fill', '#d8e6f2')
-        .style('font-size', '11px')
-        .style('font-weight', '500');
+        .style('font-size', '11px');
 
     xAxis.selectAll('text')
         .style('fill', '#9fb3c8')
         .style('font-size', '10px');
 
     yAxis.selectAll('path,line')
-        .style('stroke', 'rgba(255,255,255,0.1)');
+        .style('stroke', 'rgba(255,255,255,0.08)');
 
     xAxis.selectAll('path,line')
-        .style('stroke', 'rgba(255,255,255,0.1)');
-
+        .style('stroke', 'rgba(255,255,255,0.08)');
 
     const tooltip = d3.select('#tooltip');
 
+    // BARS
 
-    chart.selectAll('.bar')
+    const bars = chart.selectAll('.bar')
         .data(grouped)
         .enter()
         .append('rect')
-
         .attr('class', 'bar')
-
         .attr('x', 0)
-
         .attr('y', d => y(d.country))
-
         .attr('rx', 8)
         .attr('ry', 8)
-
         .attr('height', y.bandwidth())
-
         .attr('width', 0)
+        .attr('fill', '#ef4444')
+        .style('cursor', 'pointer');
 
-        .attr('fill', '#ef233c')
+    // FAST CSS-LIKE HOVER (bez transition spam-a)
 
-        .style('cursor', 'pointer')
-
-        // HOVER
-
+    bars
         .on('mouseover', function(event, d) {
 
             d3.select(this)
-                .transition()
-                .duration(150)
                 .attr('fill', '#ff9e00');
 
             tooltip
@@ -140,44 +131,35 @@ export function drawBarChart(data) {
         .on('mouseout', function() {
 
             d3.select(this)
-                .transition()
-                .duration(150)
                 .attr('fill', '#ef233c');
 
             tooltip.style('opacity', 0);
-        })
+        });
 
+    // SMOOTHER + FASTER ANIMATION
 
-        .transition()
-        .duration(1200)
+    bars.transition()
+        .duration(650)
         .ease(d3.easeCubicOut)
         .attr('width', d => x(d.count));
 
+    // VALUE LABELS
 
     chart.selectAll('.value-label')
         .data(grouped)
         .enter()
         .append('text')
-
         .attr('class', 'value-label')
-
         .attr('x', d => x(d.count) + 8)
-
         .attr('y', d => y(d.country) + y.bandwidth() / 2 + 4)
-
         .text(d => d.count)
-
         .style('fill', '#7dd3fc')
-
         .style('font-size', '11px')
-
         .style('font-weight', '600')
-
         .style('opacity', 0)
-
         .transition()
-        .delay(800)
-        .duration(400)
+        .delay(350)
+        .duration(250)
         .style('opacity', 1);
 
     // TITLE
@@ -185,12 +167,9 @@ export function drawBarChart(data) {
     chart.append('text')
         .attr('x', width / 2)
         .attr('y', -18)
-
         .attr('text-anchor', 'middle')
-
         .style('fill', 'white')
         .style('font-size', '16px')
         .style('font-weight', '700')
-
-        .text('Top 10 Dangerous Countries');
+        .text('Top Dangerous Countries');
 }

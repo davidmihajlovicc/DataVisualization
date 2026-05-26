@@ -11,14 +11,18 @@ export function drawMap(data, world) {
 
     const g = svg.append('g');
 
+    // PROJECTION
+
     const projection = d3.geoMercator()
         .scale(150)
         .translate([width / 2, height / 2]);
 
     const path = d3.geoPath().projection(projection);
 
+    // ZOOM
+
     const zoom = d3.zoom()
-        .scaleExtent([1, 8])
+        .scaleExtent([1, 6])
         .on('zoom', (event) => {
             g.attr('transform', event.transform);
         });
@@ -27,7 +31,9 @@ export function drawMap(data, world) {
 
     svg.on('dblclick.zoom', null);
 
-+    g.selectAll('path')
+    // COUNTRIES
+
+    g.selectAll('path')
         .data(world.features)
         .enter()
         .append('path')
@@ -36,29 +42,51 @@ export function drawMap(data, world) {
 
     const tooltip = d3.select('#tooltip');
 
-    // DRAW ATTACKS
-    g.selectAll('circle')
-        .data(data)
+    // PRECALCULATE COORDS (BIG PERFORMANCE BOOST)
+
+    const projectedData = data.map(d => {
+
+        const coords = projection([d.longitude, d.latitude]);
+
+        return {
+            ...d,
+            x: coords ? coords[0] : null,
+            y: coords ? coords[1] : null
+        };
+    }).filter(d => d.x !== null && d.y !== null);
+
+    // CIRCLES
+
+    const circles = g.selectAll('circle')
+        .data(projectedData)
         .enter()
         .append('circle')
-        .attr('cx', d => {
-            const coords = projection([d.longitude, d.latitude]);
-            return coords ? coords[0] : 0;
-        })
-        .attr('cy', d => {
-            const coords = projection([d.longitude, d.latitude]);
-            return coords ? coords[1] : 0;
-        })
+
+        .attr('cx', d => d.x)
+        .attr('cy', d => d.y)
+
+        // START SMALL
         .attr('r', 0)
+
         .attr('class', 'attack-circle')
 
-        // TOOLTIP
-        .on('mouseover', function (event, d) {
+        .style('pointer-events', 'all');
+
+    // FAST LOAD ANIMATION
+
+    circles.transition()
+        .duration(450)
+        .ease(d3.easeCubicOut)
+        .attr('r', 4);
+
+    // FAST HOVER
+
+    circles
+        .on('mouseover', function(event, d) {
 
             d3.select(this)
-                .transition()
-                .duration(150)
-                .attr('r', 8);
+                .interrupt()
+                .attr('r', 7);
 
             tooltip
                 .style('opacity', 1)
@@ -76,49 +104,45 @@ export function drawMap(data, world) {
                 .style('top', (event.pageY - 30) + 'px');
         })
 
-        .on('mousemove', function (event) {
+        .on('mousemove', function(event) {
+
             tooltip
                 .style('left', (event.pageX + 15) + 'px')
                 .style('top', (event.pageY - 30) + 'px');
         })
 
-        .on('mouseout', function () {
+        .on('mouseout', function() {
 
             d3.select(this)
-                .transition()
-                .duration(150)
+                .interrupt()
                 .attr('r', 4);
 
             tooltip.style('opacity', 0);
         })
 
-        // CLICK TO ZOOM INTO POINT
-        .on('click', function (event, d) {
-
-            const coords = projection([d.longitude, d.latitude]);
-            if (!coords) return;
-
-            const [x, y] = coords;
+        // CLICK TO ZOOM
+        .on('click', function(event, d) {
 
             svg.transition()
-                .duration(1200)
+                .duration(500)
                 .call(
                     zoom.transform,
                     d3.zoomIdentity
                         .translate(width / 2, height / 2)
-                        .scale(4)
-                        .translate(-x, -y)
+                        .scale(3)
+                        .translate(-d.x, -d.y)
                 );
-        })
+        });
 
-        .transition()
-        .duration(1000)
-        .attr('r', 4);
+    // DOUBLE CLICK RESET
 
     svg.on('dblclick', () => {
 
         svg.transition()
-            .duration(1000)
-            .call(zoom.transform, d3.zoomIdentity);
+            .duration(450)
+            .call(
+                zoom.transform,
+                d3.zoomIdentity
+            );
     });
 }
